@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import styles from './Modal.module.css'
 
 export type ModalProps = {
@@ -8,46 +8,53 @@ export type ModalProps = {
   children: ReactNode
 }
 
-export function Modal(_props: ModalProps) {
-  const { isOpen, title, children, onClose } = _props
-
-  if (!isOpen) {
-    return null
-  }
+export function Modal({ isOpen, title, children, onClose }: ModalProps) {
+  const onCloseRef = useRef(onClose)
 
   useEffect(() => {
-    const handleOnclose = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+    onCloseRef.current = onClose
+  }, [])
+
+  useEffect(() => {
+    if (!isOpen) {
+      return
+    }
+
+    const handleOnClose = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && onCloseRef.current()) {
         onClose()
       }
     }
-    window.addEventListener('keydown', handleOnclose)
+    window.addEventListener('keydown', handleOnClose)
     return () => {
-      window.removeEventListener('keydown', handleOnclose)
+      window.removeEventListener('keydown', handleOnClose)
     }
-  }, [])
+  }, [isOpen, onClose])
 
-  const onBackdropClicked = (event: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
-    event.preventDefault()
+  const handleBackdropClick = (event: React.MouseEvent<HTMLDivElement>) => {
     if (event.target === event.currentTarget) {
       onClose()
     }
   }
 
+  if (!isOpen) {
+    return null
+  }
+
   return (
-    <div data-testid='modal-backdrop' className={styles.backdrop} onClick={onBackdropClicked}>
-      <div role='dialog' aria-modal={true} className={styles.dialog} aria-labelledby='modal-title'>
-        <div className={styles.header}>
+    <div data-testid='modal-backdrop' className={styles.backdrop} onClick={handleBackdropClick}>
+      <div role='dialog' aria-modal='true' className={styles.dialog} aria-labelledby='modal-title'>
+        <header className={styles.header}>
           <h2 id='modal-title' className={styles.title}>
             {title}
           </h2>
-        </div>
+          <button type='button' className={styles.closeButton} onClick={onClose}>
+            Close dialog
+          </button>
+        </header>
         <div data-testid='modal-body' className={styles.body}>
           {children}
         </div>
-        <button aria-label='Close dialog' className={styles.closeButton} onClick={onClose}>
-          Close dialog
-        </button>
       </div>
     </div>
   )
